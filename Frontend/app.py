@@ -7,6 +7,11 @@ import sys
 import os
 import streamlit as st
 
+# Windows consoles default to cp1252, which can't print the emoji used in backend logs
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 # ── Path setup ────────────────────────────────────────────────────────────────
 _frontend_dir = os.path.dirname(os.path.abspath(__file__))
 _rag_dir      = os.path.join(_frontend_dir, "..", "Backend", "Rag")
@@ -34,219 +39,123 @@ from tools.database_tools import check_stock, buy_product
 # ── Page config ───────────────────────────────────────────────────────────────
 st.set_page_config(
     page_title="ShopSage",
-    page_icon="🛍️",
+    page_icon="🌿",
     layout="centered",
     initial_sidebar_state="collapsed",
 )
 
-# ── Full dark theme CSS ───────────────────────────────────────────────────────
+# ── Styling: light, calm, sage-green accent ───────────────────────────────────
 st.markdown("""
 <style>
-    /* ── Force entire app dark ── */
-    html, body, [data-testid="stAppViewContainer"],
-    [data-testid="stApp"], .stApp,
-    [data-testid="stHeader"],
-    [data-testid="stToolbar"],
-    [data-testid="stDecoration"],
-    [data-testid="stStatusWidget"],
-    section[data-testid="stSidebar"],
-    .main, .block-container {
-        background-color: #0d0d0d !important;
-        color: #e2e8f0 !important;
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Fraunces:wght@500;600&display=swap');
+
+    :root {
+        --bg:      #faf8f4;
+        --surface: #ffffff;
+        --ink:     #1f2a24;
+        --muted:   #7a8580;
+        --line:    #e8e4db;
+        --sage:    #4f7a63;
+        --sage-bg: #eaf1ec;
     }
 
-    /* Hide the Streamlit top bar / hamburger / deploy button */
-    [data-testid="stHeader"]          { display: none !important; }
-    [data-testid="stToolbar"]         { display: none !important; }
-    [data-testid="stDecoration"]      { display: none !important; }
-    #MainMenu                         { display: none !important; }
-    footer                            { display: none !important; }
-    [data-testid="collapsedControl"]  { display: none !important; }
+    html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stBottom"],
+    [data-testid="stBottom"] > div {
+        background: var(--bg) !important;
+        color: var(--ink) !important;
+        font-family: 'Inter', system-ui, sans-serif !important;
+    }
+    [data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecoration"],
+    #MainMenu, footer { display: none !important; }
 
-    /* ── Block container padding ── */
-    .block-container {
-        padding-top: 2rem !important;
-        padding-bottom: 2rem !important;
-        max-width: 780px !important;
-    }
+    .block-container { max-width: 720px !important; padding: 4.5rem 1rem 7rem !important; }
 
-    /* ── Header ── */
-    .app-header {
-        text-align: center;
-        padding: 28px 0 6px 0;
+    /* Header */
+    .brand { text-align: center; margin-bottom: 2rem; }
+    .brand h1 {
+        font-family: 'Fraunces', Georgia, serif;
+        font-weight: 600; font-size: 2.4rem; letter-spacing: -0.5px;
+        color: var(--ink); margin: 0;
     }
-    .app-header h1 {
-        font-size: 2.2rem;
-        font-weight: 800;
-        background: linear-gradient(135deg, #a78bfa, #60a5fa, #34d399);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        margin: 0 0 6px 0;
-        letter-spacing: -0.5px;
-    }
-    .app-header p {
-        color: #64748b;
-        font-size: 0.95rem;
-        margin: 0;
-    }
+    .brand h1 span { color: var(--sage); }
+    .brand p { color: var(--muted); font-size: 0.95rem; margin: 6px 0 0; }
 
-    /* ── Status pills row ── */
-    .pills-row {
-        display: flex;
-        gap: 8px;
-        justify-content: center;
-        margin: 16px 0 24px 0;
-        flex-wrap: wrap;
+    /* Capability cards */
+    .cap-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 1.5rem 0 1rem; }
+    .cap {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 14px; padding: 16px 14px; text-align: center;
     }
-    .pill {
-        font-size: 11px;
-        font-weight: 600;
-        padding: 4px 14px;
-        border-radius: 20px;
-        letter-spacing: 0.4px;
-    }
-    .pill-purple { background: #1e1030; color: #a78bfa; border: 1px solid #4c1d95; }
-    .pill-blue   { background: #0c1a2e; color: #60a5fa; border: 1px solid #1e3a5f; }
-    .pill-green  { background: #0c2218; color: #34d399; border: 1px solid #065f46; }
+    .cap .ico { font-size: 1.4rem; }
+    .cap .ttl { font-weight: 600; font-size: 0.9rem; margin-top: 6px; }
+    .cap .dsc { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+    .try-label { text-align: center; color: var(--muted); font-size: 0.8rem; margin: 1.2rem 0 0.5rem; }
 
-    /* ── Divider ── */
-    .divider {
-        border: none;
-        border-top: 1px solid #1e1e2e;
-        margin: 0 0 20px 0;
+    /* Chat messages */
+    [data-testid="stChatMessage"] {
+        background: transparent !important; border: none !important;
+        padding: 0.4rem 0 !important; gap: 0.75rem;
+    }
+    [data-testid="stChatMessage"] p { line-height: 1.65; font-size: 0.95rem; }
+    [data-testid="stChatMessageAvatarUser"], [data-testid="stChatMessageAvatarAssistant"] {
+        background: var(--sage-bg) !important; color: var(--sage) !important;
+    }
+    [data-testid="stChatMessageAvatarUser"] { background: var(--line) !important; color: var(--ink) !important; }
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] {
+        background: var(--sage); color: #fff; border-radius: 16px 16px 4px 16px;
+        padding: 10px 16px; margin-left: auto; max-width: 85%;
+    }
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) p { color: #fff !important; }
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarAssistant"]) [data-testid="stChatMessageContent"] {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 16px 16px 16px 4px; padding: 10px 16px; max-width: 85%;
     }
 
-    /* ── Chat bubbles ── */
-    .user-bubble {
-        background: linear-gradient(135deg, #6d28d9, #4f46e5);
-        color: #fff;
-        padding: 13px 18px;
-        border-radius: 20px 20px 5px 20px;
-        margin: 6px 0 6px auto;
-        max-width: 72%;
-        font-size: 14.5px;
-        line-height: 1.6;
-        box-shadow: 0 4px 14px rgba(109, 40, 217, 0.25);
-        word-wrap: break-word;
+    .tag {
+        display: inline-block; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.4px;
+        text-transform: uppercase; color: var(--sage); background: var(--sage-bg);
+        border-radius: 6px; padding: 2px 8px; margin-bottom: 6px;
     }
+    .tag.buy { color: #9a5b2e; background: #f6ebe0; }
 
-    .bot-bubble {
-        background: #161625;
-        color: #cbd5e1;
-        padding: 13px 18px;
-        border-radius: 20px 20px 20px 5px;
-        margin: 6px auto 6px 0;
-        max-width: 72%;
-        font-size: 14.5px;
-        line-height: 1.6;
-        border: 1px solid #252540;
-        box-shadow: 0 4px 14px rgba(0,0,0,0.35);
-        word-wrap: break-word;
-    }
-
-    /* ── Intent badges ── */
-    .badge {
-        font-size: 10px;
-        font-weight: 700;
-        padding: 2px 9px;
-        border-radius: 8px;
-        margin-bottom: 7px;
-        display: inline-block;
-        letter-spacing: 0.6px;
-        text-transform: uppercase;
-    }
-    .badge-rag   { background: #0c2218; color: #34d399; border: 1px solid #065f46; }
-    .badge-buy   { background: #2d0f0f; color: #f87171; border: 1px solid #7f1d1d; }
-    .badge-stock { background: #0c1a2e; color: #60a5fa; border: 1px solid #1e3a5f; }
-
-    /* ── Welcome card ── */
-    .welcome-card {
-        background: linear-gradient(135deg, #13132a, #0d1f35);
-        border: 1px solid #252550;
-        border-radius: 16px;
-        padding: 20px 24px;
-        margin: 10px 0 20px 0;
-        text-align: center;
-        color: #94a3b8;
-        font-size: 14px;
-        line-height: 1.7;
-    }
-    .welcome-card strong {
-        color: #a78bfa;
-    }
-
-    /* ── Suggestion chips ── */
-    .chips-row {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-        justify-content: center;
-        margin: 14px 0 0 0;
-    }
-    .chip {
-        background: #1a1a30;
-        color: #94a3b8;
-        border: 1px solid #2d2d50;
-        border-radius: 20px;
-        padding: 5px 14px;
-        font-size: 12px;
-        cursor: default;
-    }
-
-    /* ── Input box ── */
-    .stTextInput > div > div > input {
-        background-color: #161625 !important;
-        color: #e2e8f0 !important;
-        border: 1px solid #2d2d50 !important;
-        border-radius: 14px !important;
-        padding: 12px 16px !important;
-        font-size: 14px !important;
-        caret-color: #a78bfa !important;
-    }
-    .stTextInput > div > div > input:focus {
-        border-color: #6d28d9 !important;
-        box-shadow: 0 0 0 2px rgba(109,40,217,0.2) !important;
-    }
-    .stTextInput > div > div > input::placeholder {
-        color: #475569 !important;
-    }
-
-    /* ── Send button ── */
-    .stFormSubmitButton > button {
-        background: linear-gradient(135deg, #6d28d9, #4f46e5) !important;
-        color: white !important;
-        border: none !important;
-        border-radius: 14px !important;
-        font-weight: 600 !important;
-        font-size: 14px !important;
-        padding: 10px !important;
-        transition: opacity 0.2s !important;
-    }
-    .stFormSubmitButton > button:hover {
-        opacity: 0.85 !important;
-    }
-
-    /* ── Clear button ── */
+    /* Buttons (suggestions, clear) */
     .stButton > button {
-        background: #1a1a2e !important;
-        color: #64748b !important;
-        border: 1px solid #252540 !important;
-        border-radius: 10px !important;
-        font-size: 12px !important;
-        padding: 4px 14px !important;
+        background: var(--surface) !important; color: var(--ink) !important;
+        border: 1px solid var(--line) !important; border-radius: 999px !important;
+        font-size: 0.82rem !important; padding: 6px 14px !important; transition: all .15s;
     }
-    .stButton > button:hover {
-        border-color: #f87171 !important;
-        color: #f87171 !important;
+    .stButton > button:hover { border-color: var(--sage) !important; color: var(--sage) !important; }
+
+    /* Chat input */
+    [data-testid="stChatInput"] { background: var(--surface) !important; border: 1px solid var(--line) !important; border-radius: 16px !important; }
+    [data-testid="stChatInput"] textarea { color: var(--ink) !important; background: transparent !important; }
+    [data-testid="stChatInput"]:focus-within { border-color: var(--sage) !important; box-shadow: 0 0 0 3px var(--sage-bg) !important; }
+    [data-testid="stChatInput"] button { background: var(--sage) !important; color: #fff !important; }
+
+    /* Force readable text regardless of the browser/system dark mode */
+    [data-testid="stChatMessageContent"], [data-testid="stChatMessageContent"] *,
+    [data-testid="stMarkdownContainer"] { color: var(--ink); }
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] * { color: #fff !important; }
+    [data-testid="stChatMessageContent"] .tag { color: var(--sage); }
+    [data-testid="stChatMessageContent"] .tag.buy { color: #9a5b2e; }
+
+    [data-testid="stChatInput"] > div, [data-testid="stChatInput"] textarea {
+        background: var(--surface) !important; color: var(--ink) !important;
     }
+    [data-testid="stChatInput"] textarea::placeholder { color: var(--muted) !important; }
+    [data-testid="stChatInput"] svg { fill: #fff !important; }
+    [data-testid="stChatMessageAvatarUser"] *, [data-testid="stChatMessageAvatarAssistant"] * { color: inherit !important; }
 
-    /* ── Spinner text ── */
-    .stSpinner > div { color: #a78bfa !important; }
+    /* Tertiary "Clear" button: quiet text link */
+    .stButton > button[kind="tertiary"] {
+        border: none !important; background: transparent !important; box-shadow: none !important;
+        color: var(--muted) !important; font-size: 0.8rem !important; padding: 2px 6px !important;
+    }
+    .stButton > button[kind="tertiary"]:hover { color: #b04a3a !important; }
 
-    /* ── Scrollbar ── */
-    ::-webkit-scrollbar { width: 5px; }
-    ::-webkit-scrollbar-track { background: #0d0d0d; }
-    ::-webkit-scrollbar-thumb { background: #252540; border-radius: 4px; }
+    .stSpinner > div { color: var(--sage) !important; }
+
+    @media (max-width: 560px) { .cap-grid { grid-template-columns: 1fr; } }
 </style>
 """, unsafe_allow_html=True)
 
@@ -268,112 +177,108 @@ def init_pipeline():
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
+TAGS = {
+    "rag":   '<span class="tag">Product info</span>',
+    "stock": '<span class="tag">Stock check</span>',
+    "buy":   '<span class="tag buy">Purchase</span>',
+}
+
+SUGGESTIONS = [
+    "What is Product 5?",
+    "Is Product 12 in stock?",
+    "Buy Product 8",
+]
+
 
 # ── Header ────────────────────────────────────────────────────────────────────
 st.markdown("""
-<div class="app-header">
-    <h1>🛍️ ShopSage</h1>
-    <p>Ask about products · Check stock · Place orders</p>
+<div class="brand">
+    <h1>Shop<span>Sage</span></h1>
+    <p>Your shopping assistant: ask, check, buy.</p>
 </div>
-<div class="pills-row">
-    <span class="pill pill-purple">🤖 LLaMA 3.3 70B</span>
-    <span class="pill pill-blue">🗄️ Qdrant RAG</span>
-    <span class="pill pill-green">🛒 Supabase</span>
-</div>
-<hr class="divider">
 """, unsafe_allow_html=True)
 
 
 # ── Load pipeline ─────────────────────────────────────────────────────────────
-with st.spinner("Loading AI pipeline..."):
+with st.spinner("Getting things ready..."):
     try:
         vectorstore, llm, llm_with_tools, tools_by_name = init_pipeline()
     except Exception as e:
-        st.error(f"❌ Failed to initialise pipeline: {e}")
+        st.error(f"Could not start the assistant: {e}")
         st.stop()
 
 
-# ── Intent badge map ──────────────────────────────────────────────────────────
-BADGE = {
-    "rag":   '<span class="badge badge-rag">📚 Product Info</span>',
-    "stock": '<span class="badge badge-stock">📦 Stock Check</span>',
-    "buy":   '<span class="badge badge-buy">🛒 Purchase</span>',
-}
+# ── Next question to process (set by chat input or a suggestion click) ────────
+queued = st.session_state.pop("queued", None)
 
 
-# ── Welcome card (shown when no messages) ─────────────────────────────────────
-if not st.session_state.messages:
+# ── Empty state: capabilities + suggestions ───────────────────────────────────
+if not st.session_state.messages and not queued:
     st.markdown("""
-<div class="welcome-card">
-    � Hi! I'm your <strong>AI shopping assistant</strong>.<br>
-    I can answer product questions, check live stock, and process purchases.<br><br>
-    <div class="chips-row">
-        <span class="chip">💬 "What is Product 5?"</span>
-        <span class="chip">📦 "Is Product 12 in stock?"</span>
-        <span class="chip">🛒 "Buy Product 8"</span>
+    <div class="cap-grid">
+        <div class="cap"><div class="ico">📖</div><div class="ttl">Learn</div><div class="dsc">Details from the product catalog</div></div>
+        <div class="cap"><div class="ico">📦</div><div class="ttl">Check</div><div class="dsc">Live stock availability</div></div>
+        <div class="cap"><div class="ico">🛍️</div><div class="ttl">Buy</div><div class="dsc">Place an order in one message</div></div>
     </div>
-</div>
-""", unsafe_allow_html=True)
+    <div class="try-label">Try asking</div>
+    """, unsafe_allow_html=True)
+    cols = st.columns(len(SUGGESTIONS))
+    for col, text in zip(cols, SUGGESTIONS):
+        if col.button(text, use_container_width=True, key=f"sg_{text}"):
+            st.session_state.queued = text
+            st.rerun()
+
+
+# ── Clear chat: small text link, top right ────────────────────────────────────
+if st.session_state.messages:
+    _, right = st.columns([5, 1])
+    with right:
+        if st.button("Clear", key="clear", type="tertiary", icon=":material/delete:"):
+            st.session_state.messages = []
+            st.rerun()
 
 
 # ── Chat history ──────────────────────────────────────────────────────────────
+def render_assistant(content, intent):
+    with st.chat_message("assistant", avatar="🌿"):
+        st.markdown(TAGS.get(intent, ""), unsafe_allow_html=True)
+        st.markdown(content)
+
+
 for msg in st.session_state.messages:
     if msg["role"] == "user":
-        st.markdown(
-            f'<div class="user-bubble">🧑&nbsp; {msg["content"]}</div>',
-            unsafe_allow_html=True,
-        )
+        with st.chat_message("user"):
+            st.markdown(msg["content"])
     else:
-        badge = BADGE.get(msg.get("intent", "rag"), "")
-        st.markdown(
-            f'<div class="bot-bubble">{badge}<br>🤖&nbsp; {msg["content"]}</div>',
-            unsafe_allow_html=True,
-        )
+        render_assistant(msg["content"], msg.get("intent", "rag"))
 
 
-# ── Input form ────────────────────────────────────────────────────────────────
-st.markdown("<br>", unsafe_allow_html=True)
-
-with st.form(key="chat_form", clear_on_submit=True):
-    col1, col2 = st.columns([5, 1])
-    with col1:
-        user_input = st.text_input(
-            label="msg",
-            placeholder="Ask about a product, check stock, or buy something...",
-            label_visibility="collapsed",
-        )
-    with col2:
-        submitted = st.form_submit_button("Send ➤", use_container_width=True)
-
-# Clear chat button (small, below input)
-col_a, col_b, col_c = st.columns([3, 2, 3])
-with col_b:
-    if st.button("🗑️ Clear chat", use_container_width=True):
-        st.session_state.messages = []
-        st.rerun()
-
-
-# ── Handle submission ─────────────────────────────────────────────────────────
-if submitted and user_input.strip():
-    query  = user_input.strip()
+# ── Handle a new question: show it immediately, then "thinking" ───────────────
+if queued:
+    query = queued.strip()
     intent = detect_intent(query)
-
     st.session_state.messages.append({"role": "user", "content": query})
 
-    with st.spinner("Thinking..."):
-        try:
-            if intent in ("buy", "stock"):
-                answer = run_db_agent(llm_with_tools, tools_by_name, query)
-            else:
-                answer = rag_answer(query, vectorstore, llm)
-        except Exception as e:
-            answer = f"❌ Something went wrong: {str(e)}"
-            intent = "rag"
+    with st.chat_message("user"):
+        st.markdown(query)
 
-    st.session_state.messages.append({
-        "role": "assistant",
-        "content": answer,
-        "intent": intent,
-    })
+    with st.chat_message("assistant", avatar="🌿"):
+        st.markdown(TAGS.get(intent, ""), unsafe_allow_html=True)
+        with st.spinner("Thinking..."):
+            try:
+                if intent in ("buy", "stock"):
+                    answer = run_db_agent(llm_with_tools, tools_by_name, query)
+                else:
+                    answer = rag_answer(query, vectorstore, llm)
+            except Exception as e:
+                answer = f"Something went wrong: {e}"
 
+    st.session_state.messages.append({"role": "assistant", "content": answer, "intent": intent})
+    st.rerun()
+
+
+# ── Input ─────────────────────────────────────────────────────────────────────
+typed = st.chat_input("Ask about a product, check stock, or buy something...")
+if typed and typed.strip():
+    st.session_state.queued = typed
     st.rerun()

@@ -94,8 +94,8 @@ Intent Detection (regex)
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/Pukar77/Ecommerce-Agent.git
-cd Ecommerce-Agent
+git clone
+cd ShopSage
 ```
 
 ### 2. Install dependencies
@@ -200,9 +200,3 @@ Groq LLM → Final Answer
 | `Backend/Rag/main_05.py` | Manual regex-based intent routing (CLI) |
 | `Backend/Agent/main.py` | Full LangChain AgentExecutor — LLM decides which tool to call (CLI) |
 | `Frontend/app.py` | Streamlit UI — uses the `main_05.py` routing logic |
-
----
-
-## 📄 License
-
-Rimal License — feel free to use, modify, and distribute.

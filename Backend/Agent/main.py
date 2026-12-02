@@ -12,6 +12,8 @@ import os
 sys.path.insert(0, os.path.dirname(__file__))
 
 from agent import build_agent
+from logging_utils import ActionLogger
+from memory import store
 
 
 def main():
@@ -20,7 +22,8 @@ def main():
     print("   - DB : Supabase (stock management)")
     print("💬 Type 'exit' to quit\n")
 
-    executor = build_agent()
+    logger = ActionLogger()
+    executor = build_agent(logger)
     chat_history = []
 
     while True:
@@ -38,9 +41,14 @@ def main():
             break
 
         print()
+        # Fresh provenance state per turn; log which memories the model sees
+        store.turn_ctx.reset(user_input)
+        memories = store.recent(10)
+        logger.start_turn(user_input, memories)
         response = executor.invoke({
             "input": user_input,
             "chat_history": chat_history,
+            "memories": store.format_for_prompt(memories),
         })
 
         answer = response.get("output", "")

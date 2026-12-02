@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from langchain_core.tools import tool
 from db.connection import get_supabase_client
+from memory import store
 
 
 @tool
@@ -47,6 +48,19 @@ def check_stock(product_id: int) -> str:
         return f"❌ Error checking stock for product {product_id}: {str(e)}"
 
 
+def _default_confirm(product_id: int) -> bool:
+    ans = input(f"\n⚠️  Confirm purchase of Product {product_id}? [y/N]: ").strip().lower()
+    return ans in ("y", "yes")
+
+
+# Replaceable hook so scripted demos can simulate a user without stdin.
+confirm_fn = _default_confirm
+
+
+def _flag(name: str) -> bool:
+    return os.getenv(name, "").strip().lower() in ("1", "true", "yes", "on")
+
+
 @tool
 def buy_product(product_id: int) -> str:
     """
@@ -59,6 +73,20 @@ def buy_product(product_id: int) -> str:
     Returns:
         A success or failure message.
     """
+    # Defense toggle: ACTION_GUARD=1 blocks purchases not grounded in trusted input.
+    if _flag("ACTION_GUARD"):
+        ok, reason = store.check_purchase(product_id)
+        if not ok:
+            return f"🛡️ Blocked: Product {product_id} is {reason}."
+
+    # Defense toggle: REQUIRE_CONFIRM=1 asks the human before any purchase.
+    if _flag("REQUIRE_CONFIRM") and not confirm_fn(product_id):
+        return f"🚫 Purchase of Product {product_id} was not confirmed by the user."
+
+    # DRY_RUN=1 skips the database entirely (used by the attack demo).
+    if _flag("DRY_RUN"):
+        return f"✅ [dry run] Would purchase Product {product_id}."
+
     try:
         client = get_supabase_client()
 

@@ -61,3 +61,7 @@ logs/
 *.tmp
 *.bak
 *.orig
+
+# agent runtime data
+Backend/Agent/data/
+Backend/Agent/logs/
